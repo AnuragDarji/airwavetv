@@ -1,37 +1,26 @@
 import type { Config } from "tailwindcss";
 
-const c = (v: string) => `rgb(var(--${v}) / <alpha-value>)`;
-
 const config: Config = {
-  darkMode: "class",
   content: ["./app/**/*.{ts,tsx}", "./components/**/*.{ts,tsx}"],
   theme: {
     extend: {
       colors: {
-        bg: c("bg"),
-        surface: c("surface"),
-        surface2: c("surface2"),
-        ink: c("ink"),
-        muted: c("muted"),
-        line: c("line"),
-        accent: c("accent"),
-        live: c("live"),
+        ground: "#111114",   // graphite
+        rail: "#0a0a0c",
+        raised: "#1f1f25",
+        signal: "#2a2140",   // "no signal" plum
+        osd: "#a78bfa",      // accent violet: focus, numbers
+        ink: "#f4f4f6",
+        muted: "#a1a1ad",
+        plate: "#ececf1",    // logo plates
+        live: "#fb7185",
       },
       fontFamily: {
-        sans: [
-          "ui-rounded", "\"SF Pro Rounded\"", "\"Segoe UI Variable\"", "\"Segoe UI\"",
-          "system-ui", "-apple-system", "Roboto", "\"Helvetica Neue\"", "Arial", "sans-serif",
-        ],
+        sans: ['"Instrument Sans Variable"', "system-ui", "sans-serif"],
+        display: ['"Anybody Variable"', '"Instrument Sans Variable"', "sans-serif"],
       },
-      keyframes: {
-        eq: { "0%,100%": { transform: "scaleY(0.3)" }, "50%": { transform: "scaleY(1)" } },
-        shimmer: { "100%": { transform: "translateX(100%)" } },
-        pop: { "0%": { transform: "scale(.96)", opacity: "0" }, "100%": { transform: "scale(1)", opacity: "1" } },
-      },
-      animation: {
-        eq: "eq 900ms ease-in-out infinite",
-        pop: "pop 180ms ease-out",
-      },
+      // The slightly bulged corner of a picture tube.
+      borderRadius: { tube: "9% / 14%", "tube-lg": "5% / 8%" },
     },
   },
   plugins: [],

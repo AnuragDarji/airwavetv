@@ -2,7 +2,7 @@ import {
   Baby, Briefcase, Church, Clapperboard, CloudSun, Compass, Film, Gamepad2,
   GraduationCap, Heart, Landmark, Laugh, Leaf, Library, Music2, Newspaper,
   Plane, Radio, ShoppingBag, Sparkles, Trophy, Tv, UtensilsCrossed, Users,
-  Globe, Shapes, type LucideIcon,
+  Globe, LayoutGrid, History, Shapes, type LucideIcon,
 } from "lucide-react";
 
 const MAP: [RegExp, LucideIcon][] = [
@@ -30,10 +30,14 @@ const MAP: [RegExp, LucideIcon][] = [
   [/relax|health|wellness/i, Heart],
   [/science|tech/i, Compass],
   [/international|world|global/i, Globe],
-  [/uncategor/i, Shapes],
+  [/uncategor|undefined/i, Shapes],
 ];
 
-export function iconFor(category: string): LucideIcon {
+export function iconFor(key: string): LucideIcon {
+  if (key === "all") return LayoutGrid;
+  if (key === "favorites") return Heart;
+  if (key === "recent") return History;
+  const category = key.replace(/^c:/, "");
   for (const [re, icon] of MAP) if (re.test(category)) return icon;
   return Tv;
 }

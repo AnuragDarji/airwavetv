@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/anybody/standard.css";
+import "@fontsource-variable/instrument-sans";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Airwave TV — live TV, simply",
-  description: "Watch live IPTV channels by category with logos, categories, favorites and dark or light mode. Made by Anurag.",
+  title: "Airwave TV",
+  description: "Watch live TV channels by category and switch between them with your remote. Made by Anurag.",
   authors: [{ name: "Anurag" }],
   applicationName: "Airwave TV",
   icons: {
@@ -20,23 +22,13 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f6f7fa" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b0c10" },
-  ],
+  themeColor: "#0a0a0c",
 };
-
-const themeScript = `(function(){try{var t=localStorage.getItem('theme');var d=t?t==='dark':window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.classList.toggle('dark',d);}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
-      </head>
-      <body className="font-sans">
-        {children}
-      </body>
+    <html lang="en">
+      <body>{children}</body>
     </html>
   );
 }

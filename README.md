@@ -1,20 +1,33 @@
 # Airwave TV
 
-A responsive IPTV web app built with Next.js 14, TypeScript and Tailwind CSS.
+Live TV in the browser that behaves like a TV. Built with Next.js 14, TypeScript, Tailwind CSS and Motion.
 
 Made by Anurag.
 
-## Features
-- Channel logos on every card (initials badge when a logo is missing)
-- Categories sidebar with icons and channel counts (drawer on mobile)
-- Dark and light mode, remembers your choice, follows system setting first
-- Search, favorites, recently watched, infinite scroll
-- Clean, simple layout: header with search, category tabs, logo grid, "More channels" list beside the player
-- Custom minimal player (no default browser control bar, no seek line): LIVE button on the video, play/pause, mute, quality, picture-in-picture, full screen
-- Reliable HLS playback: buffering, auto-retry, stall watchdog, jump back to live
-- Keyboard: Space = play/pause, F = full screen, M = mute
-- Built-in stream relay (`/api/stream`) that automatically takes over when a stream is blocked by CORS or http/https rules
-- Pick a country playlist or paste your own M3U URL (gear icon in the top bar)
+## How it works
+- One screen: categories on the left, channels on the right. Opening a channel grows its tile to fill the screen.
+- Up / Down (or CH+ / CH-) changes channel, inside the category you opened it from.
+- The info bar shows the channel number, name, category and Live for about 4 seconds, then clears.
+- Going back shrinks the picture into a corner, still playing, while you browse.
+- Favorites, recently watched, search, playlists by country or your own M3U address.
+
+## Remote and keyboard
+| Button | While watching | While browsing |
+| --- | --- | --- |
+| Up / Down, CH+ / CH-, Fast-forward / Rewind | Next / previous channel | Move (Up / Down) |
+| Left | Channel list | Move |
+| Right | Info bar | Move |
+| OK / Enter | Controls | Open channel |
+| 0-9 | Go to channel number | Go to channel number |
+| Back / Esc | Close list or controls, then back to channels | Return to the picture (Esc) |
+| Play/Pause / Space | Pause or resume | |
+| M, F, S, G, I | Mute, full screen, favorite, channel list, info | |
+
+Touch: tap for controls, swipe up or down on the picture to change channel.
+Key mapping lives in `lib/remote.ts`.
+
+**Fire TV:** the Silk browser uses the D-pad as a mouse pointer, so there you point and click the on-screen buttons.
+For full D-pad control, wrap the site in a WebView app, which passes the remote's keys to the page.
 
 ## Run
 ```bash
@@ -24,10 +37,16 @@ npm run dev        # http://localhost:3000
 npm run build && npm start
 ```
 
+## Where things are
+- `components/Browse.tsx` categories and channel grid
+- `components/Watch.tsx` picture, info bar, controls
+- `components/Guide.tsx` channel list over the picture
+- `lib/useStream.ts` playback, retries, stream relay fallback
+- `lib/spatial.ts` D-pad focus movement
+- `lib/sources.ts` default playlist (India, from iptv-org)
+- `tailwind.config.ts` colours and fonts
+
 ## Notes
-- Default playlist: India from iptv-org (https://iptv-org.github.io/iptv/countries/in.m3u).
-- The stream relay fixes most blocked channels. It works best when you self-host (local, VPS, Docker).
-  Serverless hosts (e.g. Vercel free tier) limit streaming bandwidth/duration, so some channels may be less smooth there.
-- Some streams are offline or geo-restricted; that is normal for free playlists.
-- Playlists are fetched through `/api/playlist`, which avoids CORS problems.
-- Change the default playlist in `lib/sources.ts`.
+- The relay (`/api/stream`) takes over when a stream is blocked by CORS or http/https rules. It works best self-hosted;
+  serverless hosts limit streaming bandwidth and duration.
+- Some free streams are offline or restricted to their own country. Those show "No signal".
