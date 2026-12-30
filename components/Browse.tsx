@@ -1,10 +1,12 @@
 "use client";
 import { memo, useEffect, useRef, useState } from "react";
 import { motion } from "motion/react";
-import { Heart, ListVideo, Search, X } from "lucide-react";
+import { ChevronRight, Heart, ListVideo, Plus, Search, X } from "lucide-react";
 import Plate from "./Plate";
 import Clock from "./Clock";
 import { iconFor } from "@/lib/categories";
+import { MY_VIEW } from "@/lib/library";
+import type { PanelTab } from "./SourcePanel";
 import type { Category, Channel, Source, ViewKey } from "@/lib/types";
 
 const PAGE = 60;
@@ -26,7 +28,7 @@ type Props = {
   onOpen: (c: Channel, from?: DOMRect) => void;
   onReturn: () => void;
   onStop: () => void;
-  onSource: () => void;
+  onSource: (tab: PanelTab) => void;
   onRetry: () => void;
 };
 
@@ -57,8 +59,8 @@ export default function Browse(p: Props) {
       <aside className="flex shrink-0 flex-col bg-rail pt-[env(safe-area-inset-top)] md:w-[clamp(13rem,18vw,19rem)] md:pl-[env(safe-area-inset-left)]">
         <div className="flex items-center justify-between px-4 pb-1 pt-3 md:px-6 md:pb-4 md:pt-7">
           <span className="wide font-display text-base font-extrabold leading-none md:text-lg">Airwave TV</span>
-          <button data-nav onClick={p.onSource} className="flex h-9 items-center gap-2 rounded-lg px-2 text-xs font-medium text-muted md:hidden">
-            <ListVideo className="h-4 w-4" /> {p.source.label}
+          <button data-nav onClick={() => p.onSource("playlists")} aria-label={`Playlists. Open now: ${p.source.label}`} className="flex h-11 min-w-0 max-w-[55%] items-center gap-2 rounded-xl bg-raised pl-3 pr-2 text-[13px] font-semibold md:hidden">
+            <ListVideo className="h-4 w-4 shrink-0 text-osd" /> <span className="truncate">{p.source.label}</span> <ChevronRight className="h-4 w-4 shrink-0 text-muted" />
           </button>
         </div>
 
@@ -96,9 +98,13 @@ export default function Browse(p: Props) {
               </div>
             </div>
           )}
-          <button data-nav onClick={p.onSource} className="flex h-11 items-center gap-3 rounded-xl px-3 text-[13px] font-semibold text-muted hover:text-ink">
-            <ListVideo className="h-[18px] w-[18px] shrink-0" /> <span className="truncate">{p.source.label}</span>
-            <span className="ml-auto text-[11px] font-medium">Change</span>
+          <button data-nav onClick={() => p.onSource("playlists")} aria-label={`Playlists. Open now: ${p.source.label}`} className="flex items-center gap-3 rounded-2xl bg-raised p-2 pr-3 text-left transition-colors hover:bg-[#2c2c35]">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-signal text-osd"><ListVideo className="h-[18px] w-[18px]" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[13px] font-semibold">{p.source.label}</span>
+              <span className="block text-[11px] text-muted">Change playlist</span>
+            </span>
+            <ChevronRight className="h-4 w-4 shrink-0 text-muted" />
           </button>
           <p className="px-3 pb-1 text-xs text-muted">Made by Anurag</p>
         </div>
@@ -107,6 +113,9 @@ export default function Browse(p: Props) {
       <main ref={scroller} className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden px-4 pb-10 md:px-9 md:pr-[max(2.25rem,env(safe-area-inset-right))]">
         <header data-group="head" className="flex flex-wrap items-center gap-x-6 gap-y-3 pb-4 pt-4 md:flex-nowrap md:pb-6 md:pt-7">
           <h1 className="min-w-0 flex-1 truncate font-display text-xl font-extrabold leading-tight md:text-[clamp(1.35rem,2.1vw,2.1rem)]">{p.title}</h1>
+          {p.view === MY_VIEW && (
+            <button data-nav onClick={() => p.onSource("streams")} className="btn"><Plus className="h-4 w-4" /> Add or edit</button>
+          )}
           <div className="relative w-full md:w-[clamp(11rem,21vw,20rem)]">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
@@ -133,11 +142,16 @@ export default function Browse(p: Props) {
         ) : p.error ? (
           <Note title="The channel list did not load" text={p.error}>
             <button data-nav data-nav-first onClick={p.onRetry} className="btn btn-main">Try again</button>
-            <button data-nav onClick={p.onSource} className="btn">Change playlist</button>
+            <button data-nav onClick={() => p.onSource("playlists")} className="btn">Change playlist</button>
           </Note>
         ) : !p.list.length ? (
           p.query ? <Note title={`No channel matches “${p.query}”`} text="Check the spelling, or look in All channels." />
           : p.view === "favorites" ? <Note title="No favorites yet" text="Open a channel and press the heart to keep it here." />
+          : p.view === MY_VIEW ? (
+            <Note title="Save your own streams" text="Add a stream address, or press the bookmark while watching any channel. Your streams stay here when you change playlist.">
+              <button data-nav data-nav-first onClick={() => p.onSource("streams")} className="btn btn-main"><Plus className="h-4 w-4" /> Add a stream</button>
+            </Note>
+          )
           : <Note title="Nothing watched yet" text="Channels you watch will appear here." />
         ) : (
           <div key={p.view} data-group="tiles" className="tiles appear">

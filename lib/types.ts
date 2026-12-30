@@ -21,7 +21,10 @@ export type Source = {
   label: string;
 };
 
-/** "all" | "favorites" | "recent" | "c:<category name>" */
+/** One stream address you saved yourself. Kept apart from playlists, so it survives switching them. */
+export type SavedStream = { url: string; name: string; logo?: string };
+
+/** "all" | "favorites" | "my" | "recent" | "c:<category name>" */
 export type ViewKey = string;
 
 export type Category = { key: ViewKey; label: string; count: number };

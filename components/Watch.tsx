@@ -2,7 +2,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import {
-  ArrowLeft, ChevronDown, ChevronUp, Heart, List, Maximize, Minimize, Pause, PictureInPicture2, Play, Ratio, Volume2, VolumeX,
+  ArrowLeft, Bookmark, ChevronDown, ChevronUp, Heart, List, Maximize, Minimize, Pause, PictureInPicture2, Play, Ratio, Volume2, VolumeX,
 } from "lucide-react";
 import Plate from "./Plate";
 import Clock from "./Clock";
@@ -47,9 +47,12 @@ type Props = {
   channelsIn: (v: ViewKey) => Channel[];
   zapView: ViewKey;
   favorites: Set<string>;
+  /** Addresses in My streams. */
+  saved: Set<string>;
   onZap: (dir: 1 | -1) => void;
   onPick: (c: Channel, view: ViewKey) => void;
   onFavorite: () => void;
+  onSave: () => void;
   onBack: () => void;
 };
 
@@ -314,6 +317,9 @@ const Watch = forwardRef<WatchHandle, Props>(function Watch(p, ref) {
       <button data-nav className="ctl" onClick={p.onFavorite} aria-pressed={p.favorites.has(channel.id)} aria-label={p.favorites.has(channel.id) ? "Remove from favorites" : "Add to favorites"}>
         <Heart className={`h-5 w-5 ${p.favorites.has(channel.id) ? "fill-live text-live" : ""}`} />
       </button>
+      <button data-nav className="ctl" onClick={p.onSave} aria-pressed={p.saved.has(channel.url)} title={p.saved.has(channel.url) ? "Remove from My streams" : "Save to My streams"} aria-label={p.saved.has(channel.url) ? "Remove from My streams" : "Save to My streams"}>
+        <Bookmark className={`h-5 w-5 ${p.saved.has(channel.url) ? "fill-current" : ""}`} />
+      </button>
       {(s.behind > 15 || s.paused) && <button data-nav className="ctl !px-4" onClick={s.goLive}>Go to live</button>}
       {s.levels.length > 0 && <button data-nav className="ctl !px-4 tabular-nums" onClick={nextLevel} aria-label={`Quality: ${levelName}`}>{levelName}</button>}
       <button data-nav data-size-button className="ctl !px-4" onClick={() => showSizes(true)} aria-label={`Picture size: ${size.label}`}>
@@ -329,7 +335,7 @@ const Watch = forwardRef<WatchHandle, Props>(function Watch(p, ref) {
   const meta = (
     <>
       {live && <span className="flex items-center gap-2 text-ink"><span className="h-2.5 w-2.5 rounded-full bg-live" />Live</span>}
-      <span className="truncate">{channel.categories.join(", ")}</span>
+      <span className="truncate">{channel.categories.join(", ") || "My streams"}</span>
       {res && <span className="tabular-nums">{res}</span>}
     </>
   );

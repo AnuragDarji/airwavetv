@@ -9,7 +9,9 @@ Made by Anurag.
 - Up / Down (or CH+ / CH-) changes channel, inside the category you opened it from.
 - The info bar shows the channel number, name, category and Live for about 4 seconds, then clears.
 - Going back shrinks the picture into a corner, still playing, while you browse.
-- Favorites, recently watched, search, playlists by country or your own M3U address.
+- Favorites, recently watched, search, playlists by country or your own M3U addresses.
+- **My streams:** save single stream addresses (`.m3u8`, `.mp4`) with a name, or press the bookmark while watching. They stay when you change playlist.
+- Playlists you add are saved too; rename, edit or remove them in the same panel. Everything is stored in this browser.
 
 ## Remote and keyboard
 | Button | While watching | While browsing |
@@ -41,6 +43,8 @@ npm run build && npm start
 - `components/Browse.tsx` categories and channel grid
 - `components/Watch.tsx` picture, info bar, controls
 - `components/Guide.tsx` channel list over the picture
+- `components/SourcePanel.tsx` saved playlists, countries and My streams
+- `lib/library.ts` saved streams: address checks, names, channel numbers
 - `lib/useStream.ts` playback, retries, stream relay fallback
 - `lib/spatial.ts` D-pad focus movement
 - `lib/sources.ts` default playlist (India, from iptv-org)

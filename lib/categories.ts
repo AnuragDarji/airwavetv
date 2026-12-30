@@ -1,5 +1,5 @@
 import {
-  Baby, Briefcase, Church, Clapperboard, CloudSun, Compass, Film, Gamepad2,
+  Baby, Bookmark, Briefcase, Church, Clapperboard, CloudSun, Compass, Film, Gamepad2,
   GraduationCap, Heart, Landmark, Laugh, Leaf, Library, Music2, Newspaper,
   Plane, Radio, ShoppingBag, Sparkles, Trophy, Tv, UtensilsCrossed, Users,
   Globe, LayoutGrid, History, Shapes, type LucideIcon,
@@ -36,6 +36,7 @@ const MAP: [RegExp, LucideIcon][] = [
 export function iconFor(key: string): LucideIcon {
   if (key === "all") return LayoutGrid;
   if (key === "favorites") return Heart;
+  if (key === "my") return Bookmark;
   if (key === "recent") return History;
   const category = key.replace(/^c:/, "");
   for (const [re, icon] of MAP) if (re.test(category)) return icon;

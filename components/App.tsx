@@ -3,12 +3,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, MotionConfig, motion } from "motion/react";
 import Browse from "./Browse";
 import Watch, { type WatchHandle } from "./Watch";
-import SourcePanel from "./SourcePanel";
+import SourcePanel, { type PanelTab } from "./SourcePanel";
 import { readKey } from "@/lib/remote";
 import { focusOn, moveFocus } from "@/lib/spatial";
 import { useLocalStorage } from "@/lib/useLocalStorage";
 import { DEFAULT_SOURCE, sourceUrl } from "@/lib/sources";
-import type { Category, Channel, Source, ViewKey } from "@/lib/types";
+import { MY_VIEW, withSaved } from "@/lib/library";
+import type { Category, Channel, SavedStream, Source, ViewKey } from "@/lib/types";
 
 /** A channel counts as "recent" after this long, so flicking past does not fill the list. */
 const RECENT_MS = 6000;
@@ -18,8 +19,11 @@ export default function App() {
   const [source, setSource, ready] = useLocalStorage<Source>("source", DEFAULT_SOURCE);
   const [favorites, setFavorites] = useLocalStorage<string[]>("favorites", []);
   const [recent, setRecent] = useLocalStorage<string[]>("recent", []);
+  const [streams, setStreams] = useLocalStorage<SavedStream[]>("myStreams", []);
+  const [playlists, setPlaylists] = useLocalStorage<Source[]>("myPlaylists", []);
 
-  const [channels, setChannels] = useState<Channel[]>([]);
+  /** The loaded playlist, without your saved streams. */
+  const [loaded, setLoaded] = useState<Channel[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reload, setReload] = useState(0);
@@ -29,10 +33,17 @@ export default function App() {
   const [current, setCurrent] = useState<Channel | null>(null);
   const [watching, setWatching] = useState(false);
   const [sourceOpen, setSourceOpen] = useState(false);
+  const [panelTab, setPanelTab] = useState<PanelTab>("playlists");
   const [dir, setDir] = useState<1 | -1 | 0>(0);
   const [origin, setOrigin] = useState<DOMRect | null>(null);
   /** The list Up / Down walks through: whatever was on screen when the channel was opened. */
   const [zap, setZap] = useState<{ view: ViewKey; list: Channel[] }>({ view: "all", list: [] });
+
+  // A playlist address loaded before playlists could be saved: keep it, once.
+  useEffect(() => {
+    if (!ready || source.kind !== "custom") return;
+    try { if (localStorage.getItem("myPlaylists") === null) setPlaylists([source]); } catch {}
+  }, [ready, source, setPlaylists]);
 
   useEffect(() => {
     if (!ready) return;
@@ -43,25 +54,27 @@ export default function App() {
       .then(async (r) => {
         const data = await r.json();
         if (!r.ok) throw new Error(data.error || "Check your connection and try again.");
-        setChannels(data.channels as Channel[]);
-        setView("all");
+        setLoaded(data.channels as Channel[]);
+        setView((v) => (v === MY_VIEW ? v : "all"));
       })
       .catch((e) => {
-        if (e.name !== "AbortError") { setChannels([]); setError(e.message || "Check your connection and try again."); }
+        if (e.name !== "AbortError") { setLoaded([]); setError(e.message || "Check your connection and try again."); }
       })
       .finally(() => !ctrl.signal.aborted && setLoading(false));
     return () => ctrl.abort();
   }, [source, ready, reload]);
 
   /* ---------- lists ---------- */
+  const { all: channels, mine } = useMemo(() => withSaved(loaded, streams), [loaded, streams]);
   const byId = useMemo(() => new Map(channels.map((c) => [c.id, c])), [channels]);
   const favSet = useMemo(() => new Set(favorites), [favorites]);
   const channelsIn = useCallback((v: ViewKey): Channel[] => {
     if (v === "favorites") return channels.filter((c) => favSet.has(c.id));
+    if (v === MY_VIEW) return mine;
     if (v === "recent") return recent.map((id) => byId.get(id)).filter((c): c is Channel => !!c);
     if (v.startsWith("c:")) return channels.filter((c) => c.categories.includes(v.slice(2)));
     return channels;
-  }, [channels, favSet, recent, byId]);
+  }, [channels, favSet, recent, byId, mine]);
 
   const categories = useMemo<Category[]>(() => {
     const m = new Map<string, number>();
@@ -72,10 +85,11 @@ export default function App() {
     return [
       { key: "all", label: "All channels", count: channels.length },
       { key: "favorites", label: "Favorites", count: channelsIn("favorites").length },
+      { key: MY_VIEW, label: "My streams", count: mine.length },
       { key: "recent", label: "Recent", count: channelsIn("recent").length },
       ...own,
     ];
-  }, [channels, channelsIn]);
+  }, [channels, channelsIn, mine]);
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -138,6 +152,15 @@ export default function App() {
     setFavorites((f) => (f.includes(id) ? f.filter((x) => x !== id) : [id, ...f]));
   }, [current, setFavorites]);
 
+  const savedSet = useMemo(() => new Set(streams.map((s) => s.url)), [streams]);
+  const toggleSaved = useCallback(() => {
+    if (!current) return;
+    const { url, name, logo } = current;
+    setStreams((l) => (l.some((s) => s.url === url) ? l.filter((s) => s.url !== url) : [{ url, name, logo }, ...l]));
+  }, [current, setStreams]);
+
+  const openPanel = useCallback((tab: PanelTab) => { setPanelTab(tab); setSourceOpen(true); }, []);
+
   /* ---------- Back: the remote's Back button arrives as browser history on Android TV and Fire TV ---------- */
   const watch = useRef<WatchHandle>(null);
   const deep = watching || sourceOpen;
@@ -171,6 +194,20 @@ export default function App() {
   }, []);
   // Every other way of going back takes the same road, so history stays tidy.
   const back = useCallback(() => { if (guard.current) window.history.back(); else goBack.current(); }, []);
+
+  /** Play a saved stream straight from the panel. */
+  const playSaved = (s: SavedStream, from?: DOMRect) => {
+    const c = mine.find((x) => x.id === s.url);
+    if (!c) return;
+    back(); // closes the panel; the picture keeps its own Back step
+    setView(MY_VIEW);
+    setQuery("");
+    setOrigin(from ?? null);
+    setDir(0);
+    setZap({ view: MY_VIEW, list: mine });
+    setCurrent(c);
+    setWatching(true);
+  };
 
   /* ---------- number entry ---------- */
   const [dial, setDial] = useState("");
@@ -264,25 +301,29 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <Browse
-        hidden={watching} source={source} loading={loading} error={error} categories={categories}
+        hidden={watching} source={source} loading={loading && view !== MY_VIEW} error={view === MY_VIEW ? "" : error} categories={categories}
         view={view} title={categories.find((c) => c.key === view)?.label ?? "All channels"} list={list} query={query}
         current={current} favorites={favSet}
         onView={setView} onQuery={setQuery} onOpen={open}
         onReturn={() => { setOrigin(null); setWatching(true); }} onStop={() => setCurrent(null)}
-        onSource={() => setSourceOpen(true)} onRetry={() => setReload((n) => n + 1)}
+        onSource={openPanel} onRetry={() => setReload((n) => n + 1)}
       />
 
       {current && (
         <Watch
           ref={watch} mini={!watching} channel={current} dir={dir} origin={origin}
           above={near(1)} below={near(-1)} categories={categories} channelsIn={channelsIn} zapView={zap.view}
-          favorites={favSet} onZap={step} onPick={pick} onFavorite={toggleFav} onBack={() => { leaving.current = true; back(); }}
+          favorites={favSet} saved={savedSet} onZap={step} onPick={pick} onFavorite={toggleFav} onSave={toggleSaved} onBack={() => { leaving.current = true; back(); }}
         />
       )}
 
       <AnimatePresence>
         {sourceOpen && (
-          <SourcePanel key="source" current={source} onClose={back} onApply={(s) => { back(); setCurrent(null); setQuery(""); setSource(s); }} />
+          <SourcePanel
+            key="source" tab={panelTab} onTab={setPanelTab} current={source} playlists={playlists} streams={streams}
+            onPlaylists={setPlaylists} onStreams={setStreams} onPlay={playSaved} onClose={back}
+            onApply={(s) => { back(); setCurrent(null); setQuery(""); setView("all"); setSource(s); }}
+          />
         )}
       </AnimatePresence>
 
